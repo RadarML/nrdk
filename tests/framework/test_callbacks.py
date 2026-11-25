@@ -10,7 +10,7 @@ from lightning import LightningModule, Trainer
 from torch import nn
 from torch.utils.data import DataLoader, TensorDataset
 
-from nrdk.framework.callbacks import GradientStats
+from nrdk.framework.callbacks import GradientStats, PerformanceMonitor
 
 
 class _RecordingGradModule(nn.Module):
@@ -65,6 +65,31 @@ def _before_optimizer_step(
     callback.on_before_optimizer_step(
         cast(Trainer, trainer), cast(LightningModule, pl_module),
         cast(torch.optim.Optimizer, object()))
+
+
+# PerformanceMonitor
+
+def test_performance_monitor_logs_cpu_tensors(monkeypatch):
+    """Memory stats are logged as CPU tensors, scaled by `units`."""
+    monkeypatch.setattr(
+        torch.cuda, "memory_stats",
+        lambda device: {
+            f"{k}_bytes.all.current": 2e9
+            for k in ["allocated", "reserved", "active", "inactive_split"]})
+    callback = PerformanceMonitor()
+    pl_module = _RecordingGradModule()
+    trainer = cast(Trainer, SimpleNamespace(global_rank=1))
+    callback.on_train_batch_end(
+        trainer, cast(LightningModule, pl_module), None, None, 0)
+
+    (logged, _), = pl_module.log_dict_calls
+    assert set(logged) == {
+        "perf/allocated.1", "perf/reserved.1", "perf/active.1",
+        "perf/inactive_split.1"}
+    for value in logged.values():
+        assert isinstance(value, torch.Tensor)
+        assert value.device.type == "cpu"
+        assert value.item() == pytest.approx(2.0)
 
 
 # GradientStats
