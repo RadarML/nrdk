@@ -16,8 +16,7 @@ Models are organized into sub-namespaces by architecture:
 
 from . import grt, grtv2
 
-# Deprecated aliases: old configs use e.g.
-# `_target_: nrdk.models.TransformerTensorDecoder`.
+# Deprecated aliases
 from .grt import MLPVectorDecoder as MLPVectorDecoder
 from .grt import TransformerTensorDecoder as TransformerTensorDecoder
 
