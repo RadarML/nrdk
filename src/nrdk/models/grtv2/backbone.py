@@ -94,7 +94,7 @@ class Tokenizer(nn.Module):
 class Encoder(nn.Module):
     """GRTv2 Encoder.
 
-    Uses a Video-MAE style encoder, where masked tokens are dropped from the
+    Uses a VideoMAE style encoder, where masked tokens are dropped from the
     sequence before the transformer stem.
 
     - The mask is provided at spatial (input) resolution and converted to token
