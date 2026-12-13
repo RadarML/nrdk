@@ -1,0 +1,187 @@
+[project]
+site_name = "Neural Radar Development Kit"
+site_url = "https://radarml.github.io/nrdk/"
+repo_url = "https://github.com/RadarML/nrdk"
+repo_name = "RadarML/nrdk"
+watch = ["src", "grt"]
+extra_css = ["stylesheets/extra.css"]
+nav = [
+  { "nrdk" = [
+    { "Overview" = "index.md" },
+    { "Software Architecture" = "design.md" },
+    { "Core Modules" = [
+      { "nrdk.config" = "nrdk/config.md" },
+      { "nrdk.framework" = "nrdk/framework.md" },
+      { "nrdk.metrics" = "nrdk/metrics.md" },
+      { "nrdk.models" = "nrdk/models.md" },
+      { "nrdk.modules" = "nrdk/modules.md" },
+      { "nrdk.objectives" = "nrdk/objectives.md" },
+      { "nrdk.roverd" = "nrdk/roverd.md" },
+      { "nrdk.types" = "nrdk/types.md" },
+      { "nrdk.vis" = "nrdk/vis.md" },
+    ] },
+  ] },
+  { "cli" = "cli.md" },
+  { "nrdk.tss" = [
+    { "Overview" = "tss/index.md" },
+    { "High Level API" = "tss/api.md" },
+    { "Stats" = "tss/stats.md" },
+    { "Utils" = "tss/utils.md" },
+  ] },
+  { "grt" = [
+    { "Overview" = "grt/index.md" },
+    { "Configuration" = "grt/config.md" },
+  ] },
+]
+
+# ----------------------------------------------------------------------------
+# Theme
+# ----------------------------------------------------------------------------
+
+[project.theme]
+name = "material"
+variant = "classic"
+custom_dir = "docs/overrides"
+features = [
+  "navigation.instant",
+  "navigation.expand",
+  "navigation.tabs",
+]
+
+[project.theme.icon]
+logo = "octicons/ai-model-16"
+annotation = "material/arrow-right-circle"
+
+[project.theme.font]
+code = "monospace"
+
+[[project.theme.palette]]
+media = "(prefers-color-scheme)"
+toggle.icon = "material/brightness-auto"
+toggle.name = "Switch to light mode"
+
+[[project.theme.palette]]
+media = "(prefers-color-scheme: light)"
+scheme = "default"
+primary = "green"
+accent = "blue"
+toggle.icon = "material/weather-sunny"
+toggle.name = "Switch to dark mode"
+
+[[project.theme.palette]]
+media = "(prefers-color-scheme: dark)"
+scheme = "slate"
+primary = "green"
+accent = "blue"
+toggle.icon = "material/weather-night"
+toggle.name = "Switch to system preference"
+
+# ----------------------------------------------------------------------------
+# Plugins
+# ----------------------------------------------------------------------------
+
+[project.plugins.search]
+
+[project.plugins.autorefs]
+
+[project.plugins.llmstxt]
+full_output = "llms-full.txt"
+markdown_description = """
+The Neural Radar Development Kit (NRDK) is a python library and framework
+for developing, training, and evaluating machine learning models on radar
+spectrum and multimodal sensor data. Built on pytorch lightning, hydra,
+and the abstract dataloader, it provides a modular, dependency
+injection-based training framework, a model zoo and reusable pytorch
+modules, training objectives and metrics, data loading for red-rover
+datasets, statistical testing for time series metrics, and a full
+reference implementation (GRT) to use as a project template.
+"""
+
+[project.plugins.llmstxt.sections]
+"nrdk" = [
+  { "index.md" = "Project overview, installation, and getting started" },
+  { "design.md" = "Software architecture of the framework and its dependency injection-based component model" },
+  { "nrdk/config.md" = "Configuration utilities for simplifying hydra configurations" },
+  { "nrdk/framework.md" = "Pytorch lightning framework components (NRDKLightningModule, tokenizer/encoder/decoder models, callbacks)" },
+  { "nrdk/metrics.md" = "Reusable evaluation metrics beyond what is included in standard libraries" },
+  { "nrdk/models.md" = "Model zoo of stable, reusable models" },
+  { "nrdk/modules.md" = "General purpose pytorch modules with n-dimensional support" },
+  { "nrdk/objectives.md" = "Training objectives following the abstract dataloader objective specification" },
+  { "nrdk/roverd.md" = "Data loading and transforms for roverd datasets" },
+  { "nrdk/types.md" = "Protocol types for common data structures" },
+  { "nrdk/vis.md" = "General purpose visualization utilities" },
+]
+"cli" = [
+  { "cli.md" = "Command line tools for working with NRDK output conventions (export, inspect, upgrade-config)" },
+]
+"nrdk.tss" = [
+  { "tss/index.md" = "Statistical testing for time-correlated, finite-sample time series performance metrics" },
+  { "tss/api.md" = "High level API for indexing, loading, and comparing evaluation metrics" },
+  { "tss/stats.md" = "Effective sample size-corrected statistical tests" },
+  { "tss/utils.md" = "Utilities for loading and manipulating time series metrics" },
+]
+"grt" = [
+  { "grt/index.md" = "GRT reference implementation and project template" },
+  { "grt/config.md" = "Hydra configuration groups included in the reference training script" },
+]
+
+[project.plugins.mkdocstrings]
+default_handler = "python_xref"
+
+[project.plugins.mkdocstrings.handlers.python_xref]
+paths = ["src", "grt"]
+inventories = [
+  "https://docs.python.org/3/objects.inv",
+  "https://numpy.org/doc/stable/objects.inv",
+  "https://docs.pytorch.org/docs/stable/objects.inv",
+  "https://docs.jax.dev/en/latest/objects.inv",
+  "https://radarml.github.io/abstract-dataloader/objects.inv",
+  "https://radarml.github.io/xwr/objects.inv",
+  "https://radarml.github.io/red-rover/objects.inv",
+  "https://lightning.ai/docs/pytorch/stable/objects.inv",
+]
+
+[project.plugins.mkdocstrings.handlers.python_xref.options]
+docstring_style = "google"
+relative_crossrefs = true
+separate_signature = true
+line_length = 80
+show_signature_annotations = true
+signature_crossrefs = true
+show_root_full_path = true
+show_root_members_full_path = true
+show_symbol_type_heading = true
+show_root_heading = true
+show_root_toc_entry = true
+heading_level = 1
+check_crossrefs_exclude = ['^torch\.(.*)', '^numpy\.(.*)', '^lightning\.(.*)']
+
+# ----------------------------------------------------------------------------
+# Markdown extensions
+# ----------------------------------------------------------------------------
+
+[project.markdown_extensions."pymdownx.highlight"]
+anchor_linenums = true
+line_spans = "__span"
+pygments_lang_class = true
+
+[project.markdown_extensions.toc]
+permalink = true
+
+[project.markdown_extensions."pymdownx.emoji"]
+emoji_index = "material.extensions.emoji.twemoji"
+emoji_generator = "material.extensions.emoji.to_svg"
+
+[project.markdown_extensions."pymdownx.inlinehilite"]
+[project.markdown_extensions."pymdownx.snippets"]
+[project.markdown_extensions.def_list]
+[project.markdown_extensions.attr_list]
+[project.markdown_extensions.md_in_html]
+[project.markdown_extensions."pymdownx.superfences"]
+
+[project.markdown_extensions."pymdownx.tabbed"]
+alternate_style = true
+
+[project.markdown_extensions.admonition]
+[project.markdown_extensions."pymdownx.details"]
+[project.markdown_extensions.footnotes]
