@@ -2,7 +2,6 @@
 
 from time import perf_counter
 
-import numpy as np
 import torch
 from lightning.pytorch.callbacks import Callback
 
@@ -48,10 +47,12 @@ class PerformanceMonitor(Callback):
                 f"{self.name}/throughput": torch.tensor(1 / duration)
             }, on_step=True)
 
+        # Logged as CPU tensors: Lightning copies Python floats to the GPU
+        # with a blocking copy, which would sync with the GPU every step.
         stats = torch.cuda.memory_stats(device=trainer.global_rank)
         stats = {
             f"{self.name}/{k}.{trainer.global_rank}":
-            stats[f"{k}_bytes.all.current"] / self.units
+            torch.tensor(stats[f"{k}_bytes.all.current"] / self.units)
             for k in ["allocated", "reserved", "active", "inactive_split"]
         }
         pl_module.log_dict(stats, on_step=True)
@@ -79,7 +80,7 @@ class GradientStats(Callback):
 
         # Buffer (instead of accumulating) for numerical stability
         # The memory overhead should be negligible.
-        self.norms: list[float] = []
+        self.norms: list[torch.Tensor] = []
 
     def on_before_optimizer_step(self, trainer, pl_module, optimizer) -> None:
         # We use the `on_before_optimizer_step` hook instead of a backward hook
@@ -88,12 +89,14 @@ class GradientStats(Callback):
         # - Gradients should be synchronized across shards already.
         # - If AMP is used, the gradients are unscaled at this point, and are
         #   not yet clipped.
+        # Norms stay on the device until the end of the interval; calling
+        # `.item()` every step would block on the GPU every step.
         self.norms.append(torch.nn.utils.get_total_norm(
             p.grad for p in pl_module.parameters() if p.grad is not None
-        ).item())
+        ).detach())
 
         if len(self.norms) >= self.interval:
-            norms = np.array(self.norms)
+            norms = torch.stack(self.norms).float().cpu().numpy()
             stats = {
                 f"{self.name}/mean": float(norms.mean()),
                 f"{self.name}/std": float(norms.std()),

@@ -239,45 +239,6 @@ def test_configure_optimizers_returns_bound_optimizer():
     assert n_opt_params == n_params
 
 
-# on_before_optimizer_step
-
-@pytest.mark.parametrize("finite", [True, False])
-def test_on_before_optimizer_step_skips_and_zeros_on_nonfinite_grad(finite):
-    """A finite gradient is left untouched.
-
-    A non-finite one logs a skip event and zeros every gradient.
-    """
-    module = _make_module()
-    log_calls = []
-    module.log = lambda *a, **k: log_calls.append((a, k))
-
-    params = list(module.model.parameters())
-    for p in params:
-        p.grad = torch.ones_like(p)
-    if not finite:
-        params[0].grad = torch.full_like(params[0], float("nan"))
-
-    # `on_before_optimizer_step`'s `optimizer` argument is strictly type
-    # checked against `torch.optim.Optimizer`, so a real optimizer is used
-    # rather than a duck-typed stand-in.
-    optimizer = torch.optim.SGD(params, lr=0.01)
-    module.on_before_optimizer_step(optimizer)
-
-    if finite:
-        assert log_calls == []
-        for p in params:
-            assert torch.equal(p.grad, torch.ones_like(p))
-    else:
-        assert len(log_calls) == 1
-        args, kwargs = log_calls[0]
-        assert args[0] == "train/nan_grad_skip"
-        assert args[1] == 1.0
-        assert kwargs == {"on_step": True, "on_epoch": False}
-        # `self.zero_grad()` (default `set_to_none=True`) clears all grads.
-        for p in module.model.parameters():
-            assert p.grad is None
-
-
 # evaluate()
 
 def test_evaluate_yields_metrics_and_rendered_outputs():

@@ -399,27 +399,6 @@ class NRDKLightningModule(
                     rendered = self.objective.render(y_true, y_hat)
                     yield np_metrics, rendered
 
-    def on_before_optimizer_step(
-        self, optimizer: torch.optim.Optimizer
-    ) -> None:
-        """Skip optimizer step if any gradients are non-finite.
-
-        This is needed when using `bf16-mixed` precision, which unlike
-        `fp16-mixed` does not use a `GradScaler` and therefore does not
-        automatically skip updates on NaN/Inf gradients.
-        """
-        for group in optimizer.param_groups:
-            for p in group["params"]:
-                if p.grad is not None and not torch.isfinite(p.grad).all():
-                    self._log.warning(
-                        f"Non-finite gradient detected at step "
-                        f"{self.global_step}; skipping update.")
-                    self.log(
-                        "train/nan_grad_skip", 1.0,
-                        on_step=True, on_epoch=False)
-                    self.zero_grad()
-                    return
-
     def configure_optimizers(self) -> torch.optim.Optimizer:
         """Configure optimizers; passthrough to the provided `Optimizer`."""
         return self.optimizer(self.parameters())
