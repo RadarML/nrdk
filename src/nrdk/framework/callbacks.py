@@ -107,3 +107,143 @@ class GradientStats(Callback):
             pl_module.log_dict(stats, on_step=True, sync_dist=False)
 
             self.norms.clear()
+
+
+class ZClip(Callback):
+    """Adaptive gradient clipping (ZClip) without host-device syncs.
+
+    Reimplements [ZClip](https://github.com/bluorion-com/ZClip) with the
+    same parameters and behavior, but keeps the gradient norm and its running
+    statistics on the device, so the training loop never waits on the GPU.
+
+    For the first `warmup_steps` steps, gradients are only clipped to
+    `max_grad_norm`; the EMA mean and variance of the gradient norm are then
+    initialized from those steps. Afterwards, a norm is a spike if its
+    z-score exceeds `z_thresh` (`mode="zscore"`), or if it exceeds
+    `mean + z_thresh * std` (`mode="percentile"`). Spikes are clipped to:
+
+    - `mode="percentile"`: `mean + z_thresh * std`.
+    - `clip_option="adaptive_scaling"`:
+        `(mean + z_thresh * std / (z / z_thresh)) * clip_factor`.
+    - `clip_option="mean"`: `mean`.
+
+    `max_grad_norm` is applied on top of this.
+
+    !!! info
+
+        Unlike the reference implementation, non-finite gradient norms are
+        excluded from the EMA statistics (and from the warmup initialization),
+        so that a single non-finite step does not disable clipping for the
+        rest of training.
+
+    Args:
+        alpha: EMA smoothing factor.
+        z_thresh: spike threshold.
+        max_grad_norm: maximum gradient norm; `None` to disable.
+        eps: added to the standard deviation when computing z-scores.
+        warmup_steps: number of steps before EMA initialization.
+        mode: `zscore` or `percentile`.
+        clip_option: `adaptive_scaling` or `mean`; only used by `zscore`.
+        clip_factor: threshold multiplier for `adaptive_scaling`.
+        skip_update_on_spike: do not update the EMA statistics on spikes.
+    """
+
+    def __init__(
+        self, alpha: float = 0.97, z_thresh: float = 2.5,
+        max_grad_norm: float | None = 1.0, eps: float = 1e-6,
+        warmup_steps: int = 25, mode: str = "zscore",
+        clip_option: str = "adaptive_scaling", clip_factor: float = 1.0,
+        skip_update_on_spike: bool = False
+    ) -> None:
+        mode = mode.lower()
+        clip_option = clip_option.lower()
+        if mode not in ("zscore", "percentile"):
+            raise ValueError(f"Unknown ZClip mode: {mode}")
+        if mode == "zscore" and clip_option not in ("adaptive_scaling", "mean"):
+            raise ValueError(f"Unknown ZClip clip_option: {clip_option}")
+
+        self.alpha = alpha
+        self.z_thresh = z_thresh
+        self.max_grad_norm = max_grad_norm
+        self.eps = eps
+        self.warmup_steps = warmup_steps
+        self.mode = mode
+        self.clip_option = clip_option
+        self.clip_factor = clip_factor
+        self.skip_update_on_spike = skip_update_on_spike
+
+        self.buffer: list[torch.Tensor] = []
+        self.mean: torch.Tensor | None = None
+        self.var: torch.Tensor | None = None
+
+    def _threshold(
+        self, norm: torch.Tensor, mean: torch.Tensor, std: torch.Tensor
+    ) -> tuple[torch.Tensor, torch.Tensor]:
+        """Get the spike mask and the clipping threshold for spikes."""
+        if self.mode == "percentile":
+            threshold = mean + self.z_thresh * std
+            return norm > threshold, threshold
+
+        z = (norm - mean) / (std + self.eps)
+        if self.clip_option == "mean":
+            threshold = mean
+        else:
+            # `eta` is only meaningful (positive) for spikes; other values
+            # are discarded by the caller.
+            eta = z / self.z_thresh
+            threshold = (
+                mean + self.z_thresh * std / eta) * self.clip_factor
+        return z > self.z_thresh, threshold
+
+    def clip(self, grads: list[torch.Tensor]) -> torch.Tensor:
+        """Clip gradients in place and update the statistics.
+
+        Args:
+            grads: gradients to clip.
+
+        Returns:
+            Gradient norm before clipping.
+        """
+        norm = torch.nn.utils.get_total_norm(grads).float()
+
+        if self.mean is None or self.var is None:
+            self.buffer.append(norm.detach())
+            if len(self.buffer) >= self.warmup_steps:
+                norms = torch.stack(self.buffer)
+                finite = torch.isfinite(norms)
+                n = finite.sum()
+                safe = torch.where(finite, norms, 0.0)
+                self.mean = safe.sum() / n
+                self.var = torch.where(
+                    finite, (safe - self.mean) ** 2, 0.0).sum() / n
+                self.buffer = []
+            if self.max_grad_norm is not None:
+                torch.nn.utils.clip_grads_with_norm_(
+                    grads, self.max_grad_norm, norm)
+            return norm
+
+        spike, threshold = self._threshold(
+            norm, self.mean, self.var.sqrt())
+        clip_val = torch.where(spike, threshold, norm)
+        effective = (
+            clip_val if self.max_grad_norm is None
+            else clip_val.clamp(max=self.max_grad_norm))
+        coef = torch.where(
+            norm > effective, effective / (norm + 1e-6), 1.0)
+        torch._foreach_mul_(grads, coef)  # type: ignore
+
+        update = torch.isfinite(norm)
+        if self.skip_update_on_spike:
+            update = update & ~spike
+        mean = self.alpha * self.mean + (1 - self.alpha) * clip_val
+        var = (
+            self.alpha * self.var
+            + (1 - self.alpha) * (clip_val - mean) ** 2)
+        self.mean = torch.where(update, mean, self.mean)
+        self.var = torch.where(update, var, self.var)
+        return norm
+
+    def on_before_optimizer_step(self, trainer, pl_module, optimizer) -> None:
+        grads = [p.grad for p in pl_module.parameters() if p.grad is not None]
+        if len(grads) > 0:
+            self.clip(grads)

@@ -10,7 +10,7 @@ from lightning import LightningModule, Trainer
 from torch import nn
 from torch.utils.data import DataLoader, TensorDataset
 
-from nrdk.framework.callbacks import GradientStats, PerformanceMonitor
+from nrdk.framework.callbacks import GradientStats, PerformanceMonitor, ZClip
 
 
 class _RecordingGradModule(nn.Module):
@@ -206,3 +206,77 @@ def test_gradient_stats_logs_once_per_optimizer_step_under_accumulation():
         (logged["grad_norm/min"] + logged["grad_norm/max"]) / 2)
     assert logged["grad_norm/std"] == pytest.approx(
         (logged["grad_norm/max"] - logged["grad_norm/min"]) / 2)
+
+
+# ZClip
+
+def _norm_sequence(n: int, seed: int) -> list[float]:
+    """Gradient norms with a noisy baseline and occasional spikes."""
+    g = torch.Generator().manual_seed(seed)
+    norms = 0.5 + 0.1 * torch.randn(n, generator=g).abs()
+    spikes = torch.rand(n, generator=g) < 0.1
+    scale = 3 + 10 * torch.rand(n, generator=g)
+    return torch.where(spikes, norms * scale, norms).tolist()
+
+
+@pytest.mark.parametrize("kwargs", [
+    {"mode": "zscore", "clip_option": "adaptive_scaling",
+     "skip_update_on_spike": True, "z_thresh": 2.0},
+    {"mode": "zscore", "clip_option": "adaptive_scaling", "clip_factor": 0.7},
+    {"mode": "zscore", "clip_option": "mean", "skip_update_on_spike": True},
+    {"mode": "percentile"},
+    {"mode": "zscore", "max_grad_norm": None},
+])
+def test_zclip_matches_reference(kwargs):
+    """Clipped gradients and EMA statistics match the `zclip` package."""
+    zclip = pytest.importorskip("zclip")
+    kwargs = {"warmup_steps": 10, "alpha": 0.9, **kwargs}
+    ours = ZClip(**kwargs)
+    reference = zclip.ZClip(**kwargs)
+
+    model = nn.Linear(8, 4)
+    params = list(model.parameters())
+    g = torch.Generator().manual_seed(0)
+    for norm in _norm_sequence(200, seed=1):
+        grads = [torch.randn(p.shape, generator=g) for p in params]
+        total = torch.cat([x.flatten() for x in grads]).norm()
+        grads = [x * (norm / total) for x in grads]
+
+        clipped = [x.clone() for x in grads]
+        ours.clip(clipped)
+        for p, x in zip(params, grads):
+            p.grad = x.clone()
+        reference.step(model)
+
+        for p, x in zip(params, clipped):
+            assert p.grad is not None
+            assert torch.allclose(x, p.grad, rtol=1e-4, atol=1e-6)
+        if reference.initialized:
+            assert ours.mean is not None and ours.var is not None
+            assert ours.mean.item() == pytest.approx(reference.mean, rel=1e-4)
+            assert ours.var.item() == pytest.approx(reference.var, rel=1e-3)
+
+
+def test_zclip_ignores_nonfinite_norms():
+    """A non-finite step neither poisons the statistics nor stops clipping."""
+    callback = ZClip(warmup_steps=4, alpha=0.9, z_thresh=2.0)
+    param = nn.Parameter(torch.zeros(4))
+    for norm in [0.5, 0.6, float("nan"), 0.5, 0.55, float("inf"), 0.5]:
+        param.grad = torch.full((4,), norm / 2)
+        callback.clip([param.grad])
+        if callback.mean is not None and callback.var is not None:
+            assert math.isfinite(callback.mean.item())
+            assert math.isfinite(callback.var.item())
+
+    # A spike is still clipped after the non-finite steps.
+    param.grad = torch.full((4,), 50.0)
+    callback.clip([param.grad])
+    assert param.grad.norm().item() < 1.0
+
+
+def test_zclip_rejects_unknown_options():
+    """Unknown modes and clip options raise."""
+    with pytest.raises(ValueError):
+        ZClip(mode="foo")
+    with pytest.raises(ValueError):
+        ZClip(mode="zscore", clip_option="foo")
