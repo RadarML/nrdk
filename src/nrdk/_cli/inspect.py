@@ -57,7 +57,7 @@ def _build_tree(
     for k, v in tree.items():
         node = current_node.add(k)
 
-        n = sum(np.prod(p.shape) for p in optree.tree_leaves(v))  # type: ignore
+        n = sum(np.prod(p.shape) for p in optree.tree_leaves(v))
         size_str, style = _format_count(n)
         metadata.append(Text(size_str, style=style))
 
@@ -68,7 +68,7 @@ def _build_tree(
         recurse = (
             level != max_levels
             and isinstance(v, dict)
-            and len(optree.tree_leaves(v)) > 1   # type: ignore
+            and len(optree.tree_leaves(v)) > 1
         )
         if recurse:
             _build_tree(v, node, metadata, shapes, level + 1, max_levels)
@@ -138,7 +138,7 @@ def cli_inspect(
     tree = _collapse_singletons(tree)
 
     console = Console()
-    total_params = sum(np.prod(p.shape) for p in optree.tree_leaves(tree))  # type: ignore
+    total_params = sum(np.prod(p.shape) for p in optree.tree_leaves(tree))
     size_str, style = _format_count(total_params)
 
     metadata = [Text(f"{size_str}", style=style)]

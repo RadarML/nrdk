@@ -2,7 +2,7 @@
 
 import math
 from types import SimpleNamespace
-from typing import cast
+from typing import Any, cast
 
 import pytest
 import torch
@@ -46,8 +46,8 @@ class _AccumulatingModule(LightningModule):
     def configure_optimizers(self) -> torch.optim.Optimizer:
         return torch.optim.SGD(self.parameters(), lr=0.1)
 
-    def log_dict(self, values: dict, **kwargs) -> None:  # type: ignore[override]
-        self.log_dict_calls.append((dict(values), kwargs))
+    def log_dict(self, dictionary, *args, **kwargs) -> None:
+        self.log_dict_calls.append((dict(dictionary), kwargs))
 
 
 def _before_optimizer_step(
@@ -230,7 +230,7 @@ def _norm_sequence(n: int, seed: int) -> list[float]:
 def test_zclip_matches_reference(kwargs):
     """Clipped gradients and EMA statistics match the `zclip` package."""
     zclip = pytest.importorskip("zclip")
-    kwargs = {"warmup_steps": 10, "alpha": 0.9, **kwargs}
+    kwargs: dict[str, Any] = {"warmup_steps": 10, "alpha": 0.9, **kwargs}
     ours = ZClip(**kwargs)
     reference = zclip.ZClip(**kwargs)
 

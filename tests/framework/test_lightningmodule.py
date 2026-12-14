@@ -88,8 +88,8 @@ class _ListDataset(torch.utils.data.Dataset):
     def __len__(self):
         return len(self.batches)
 
-    def __getitem__(self, idx):
-        return self.batches[idx]
+    def __getitem__(self, index):
+        return self.batches[index]
 
 
 def _batch_loader(batches) -> torch.utils.data.DataLoader:

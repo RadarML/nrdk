@@ -126,7 +126,7 @@ class MLPVectorDecoder(nn.Module):
         # https://github.com/pytorch/pytorch/issues/168954
         self.shape = list(shape)
 
-        _layers = []
+        _layers: list[nn.Module] = []
         dims = [dim, *layers]
         for d1, d2 in zip(dims[:-1], dims[1:]):
             _layers += [

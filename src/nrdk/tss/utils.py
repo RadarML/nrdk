@@ -1,7 +1,7 @@
 """Data marshalling utilities."""
 
 from collections.abc import Sequence
-from typing import TYPE_CHECKING, Any, TypeVar
+from typing import TYPE_CHECKING, Any, TypeVar, cast
 
 import numpy as np
 import optree
@@ -108,7 +108,8 @@ def cut_trace(
     cuts = np.concatenate([[0], cuts + 1, [timestamps.shape[0]]])
 
     return [
-        optree.tree_map(lambda x: x[start:stop], values)  # type: ignore
+        cast(TValue, optree.tree_map(
+            lambda x: x[start:stop], cast(Any, values)))
         for start, stop in zip(cuts[:-1], cuts[1:])]
 
 

@@ -1,5 +1,7 @@
 """Tests for `nrdk.tss.utils`."""
 
+from typing import Any
+
 import numpy as np
 import pytest
 
@@ -37,8 +39,8 @@ def test_tree_flatten_uses_slash_joined_paths():
     flat = tree_flatten(tree)
 
     assert set(flat.keys()) == {"a", "b/c", "b/d"}
-    assert flat["b/c"].item() == 2  # type: ignore
-    assert flat["b/d"].item() == 3  # type: ignore
+    assert flat["b/c"].item() == 2
+    assert flat["b/d"].item() == 3
 
     leaf = np.array([1, 2, 3])
     flat_leaf = tree_flatten(leaf)
@@ -84,7 +86,7 @@ def test_cut_trace_preserves_nested_pytree_structure_per_cut():
     """Each returned sub-trace preserves the nested structure of `values`."""
     t = np.concatenate(
         [np.arange(5, dtype=float), np.arange(4, dtype=float) + 50])
-    values = {
+    values: dict[str, Any] = {
         "y": np.arange(t.shape[0]),
         "meta": {"id": np.arange(t.shape[0]) * 10},
     }

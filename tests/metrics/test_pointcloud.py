@@ -81,7 +81,7 @@ def test_polar_chamfer_2d_modes(mode):
     y_true[0, 1, 5] = True
     y_hat[0, 2, 5] = True
 
-    chamfer = PolarChamfer2D(mode=mode)  # type: ignore
+    chamfer = PolarChamfer2D(mode=mode)
     loss = chamfer(y_hat, y_true)
     assert loss.shape == (1,)
     assert torch.all(loss >= 0)
@@ -149,7 +149,7 @@ def test_polar_chamfer_3d_modes(mode):
     y_true[0, 1, 1, 5] = True
     y_hat[0, 1, 2, 5] = True
 
-    chamfer = PolarChamfer3D(mode=mode)  # type: ignore
+    chamfer = PolarChamfer3D(mode=mode)
     loss = chamfer(y_hat, y_true)
     assert loss.shape == (1,)
     assert torch.all(loss >= 0)

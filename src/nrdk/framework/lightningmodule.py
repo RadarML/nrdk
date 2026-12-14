@@ -96,8 +96,8 @@ class NRDKLightningModule(
         self.vis_samples = vis_samples
 
         # Disable compilation on logging methods
-        self.log = torch.compiler.disable(self.log)  # type: ignore
-        self.log_dict = torch.compiler.disable(self.log_dict)  # type: ignore
+        self.log = torch.compiler.disable(self.log)
+        self.log_dict = torch.compiler.disable(self.log_dict)
 
     def compile(self, dynamic: bool = True) -> None:
         """Compile model in-place.
@@ -208,7 +208,7 @@ class NRDKLightningModule(
         self, x: YTrueRaw, device: str | torch.device | None = None
     ) -> tuple[YTrue, YPred]:
         y_true = cast(YTrue, self.transform(x, device=device))  # type: ignore
-        y_pred = cast(YPred, self.model(y_true))  # type: ignore
+        y_pred = cast(YPred, self.model(y_true))
         return y_true, y_pred
 
     def _make_log(
@@ -310,7 +310,7 @@ class NRDKLightningModule(
             and (self.global_step % self.vis_interval == 0))
         if do_log:
             self.log_visualizations(
-                y_true, y_pred, split="train")  # type: ignore
+                y_true, y_pred, split="train")
 
         return loss
 
@@ -336,11 +336,11 @@ class NRDKLightningModule(
         self.log("loss/val", loss, sync_dist=True)
 
         if batch_idx == 0 and self.global_rank == 0:
-            val_samples = self._get_val_samples()  # type: ignore
+            val_samples = self._get_val_samples()
             if val_samples is not None:
                 samples_gpu, y_hat = self(val_samples, device=loss.device)
                 self.log_visualizations(
-                    samples_gpu, y_hat, split="val")  # type: ignore
+                    samples_gpu, y_hat, split="val")
 
     def evaluate(
         self, dataset: torch.utils.data.DataLoader,

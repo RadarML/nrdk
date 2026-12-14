@@ -73,11 +73,9 @@ class Sinusoid(nn.Module):
         nd = len(shape) - 2
         if self.scale is None:
             scale = [1.0] * nd
-        elif isinstance(self.scale, float):
+        elif isinstance(self.scale, (int, float)):
             scale = [self.scale] * nd
         else:
-            # Somehow pyright believes self.scale can be an int now?
-            assert isinstance(self.scale, Sequence)
             scale = self.scale
             if len(scale) != nd:
                 raise ValueError(
@@ -86,10 +84,9 @@ class Sinusoid(nn.Module):
 
         if self.w_min is None:
             w_min = [1.0] * nd
-        elif isinstance(self.w_min, float):
+        elif isinstance(self.w_min, (int, float)):
             w_min = [self.w_min] * nd
         else:
-            assert isinstance(self.w_min, Sequence)
             w_min = self.w_min
             if len(w_min) != nd:
                 raise ValueError(

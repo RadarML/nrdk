@@ -367,7 +367,7 @@ def test_dataframe_from_stats_pct_and_p_value_formulas():
 
     df = api.dataframe_from_stats(names, stats_abs, stats_rel, baseline="base")
 
-    base_abs_mean = df.loc["base", "abs/mean"]  # type: ignore
+    base_abs_mean = df.loc["base", "abs/mean"]
     expected_pct_mean = df["rel/mean"] / base_abs_mean * 100  # type: ignore
     expected_pct_stderr = df["rel/stderr"] / base_abs_mean * 100  # type: ignore
     z = norm.ppf(1 - 0.05 / 2 / (len(names) - 1))
@@ -578,7 +578,7 @@ def test_control_pairs_out_the_controlled_variable(tmp_path):
         0.25, abs=0.05)
     assert (
         df.loc["famb/splity", "rel_split/stderr"]  # type: ignore
-        < df.loc["famb/splity", "rel/stderr"])  # type: ignore
+        < df.loc["famb/splity", "rel/stderr"])
     # Each control group's own baseline is exactly zero.
     assert df.loc["fama/splity", "rel_split/mean"] == pytest.approx(0.0)
     assert df.loc["fama/splitx", "rel_split/mean"] == pytest.approx(0.0)

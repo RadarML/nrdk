@@ -115,7 +115,7 @@ class TestComponentClass:
 
 ### Code Quality
 
-- **Type Checking**: All code must pass strict type checking with `pyright`
+- **Type Checking**: All code must pass type checking with `ty`
 - **Linting**: Code must pass `ruff` linting checks
 - **Runtime Validation**: Use `beartype` for runtime type validation
 - **Import Hooks**: Leverage jaxtyping import hooks for automatic validation
@@ -135,7 +135,7 @@ uv run --extra dev pre-commit run --all-files
 
 Hooks include:
 - **ruff**: Code linting and formatting
-- **pyright**: Static type checking
+- **ty**: Static type checking
 - **pytest**: Automated test execution
 
 ### Configuration Validation

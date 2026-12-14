@@ -62,7 +62,7 @@ dev = [
     "coverage",
     "pytest",
     "pytest-cov",
-    "pyright >= 1.0.0",
+    "ty >= 1.4.0",
     "ruff >= 0.10.0"
 ]
 
@@ -100,3 +100,8 @@ exclude_also = [
 [project.scripts]
 tss = "nrdk:tss._cli_main"
 nrdk = "nrdk:_cli.cli_main"
+
+[tool.ty.rules]
+# Transforms implement `abstract_dataloader.spec.Transform` using descriptive,
+# domain-specific parameter names (e.g. `iq`, `pose`) instead of `data`.
+lost-keyword-for-regular-parameter = "ignore"

@@ -230,7 +230,7 @@ class ZClip(Callback):
             else clip_val.clamp(max=self.max_grad_norm))
         coef = torch.where(
             norm > effective, effective / (norm + 1e-6), 1.0)
-        torch._foreach_mul_(grads, coef)  # type: ignore
+        torch._foreach_mul_(grads, coef)
 
         update = torch.isfinite(norm)
         if self.skip_update_on_spike:
