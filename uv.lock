@@ -1457,7 +1457,7 @@ wheels = [
 
 [[package]]
 name = "nrdk"
-version = "0.4.0"
+version = "0.4.1"
 source = { editable = "." }
 dependencies = [
     { name = "abstract-dataloader" },
@@ -1508,7 +1508,7 @@ requires-dist = [
     { name = "einops", specifier = ">=0.8.0" },
     { name = "hydra-core", specifier = ">=1.3.0" },
     { name = "jaxtyping", specifier = ">=0.3.2" },
-    { name = "lightning", specifier = "==2.5.5" },
+    { name = "lightning", specifier = ">=2.5.5" },
     { name = "matplotlib", specifier = ">=3.0.0" },
     { name = "mkdocstrings-python", marker = "extra == 'docs'", specifier = ">=2.0.11" },
     { name = "mkdocstrings-python-xref", marker = "extra == 'docs'", specifier = ">=2.1.1" },
