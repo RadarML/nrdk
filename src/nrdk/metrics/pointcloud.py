@@ -139,7 +139,7 @@ class PointCloudMetric(ABC):
         """Compute point cloud metric."""
         _iter = (
             # torch.compiler.disable is type-jank
-            self._forward(xs, ys)  # type: ignore
+            self._forward(xs, ys)
             for xs, ys in zip(y_hat, y_true))
         return torch.stack(list(_iter))
 

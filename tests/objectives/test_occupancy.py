@@ -86,7 +86,7 @@ def test_occupancy_3d_modes(mode):
     occupancy = torch.randint(0, 2, (2, 1, 4, 6, 8), dtype=torch.bool)
     y_pred = torch.randn(2, 1, 4, 6, 8)
 
-    objective = Occupancy3D(mode=mode, require_knn=False)  # type: ignore
+    objective = Occupancy3D(mode=mode, require_knn=False)
     mock_data = MockOccupancy3DData(occupancy=occupancy)
 
     loss, _ = objective(mock_data, y_pred)

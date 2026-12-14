@@ -63,7 +63,7 @@ def _cli(
     t_max = setdefault(t_max, "t_max", None)
 
     index = api.index(
-        path, pattern=pattern, follow_symlinks=follow_symlinks)  # type: ignore
+        path, pattern=pattern, follow_symlinks=follow_symlinks)
 
     if len(index) == 0:
         print("No result files found!")
@@ -73,7 +73,7 @@ def _cli(
         return -1
 
     df = api.dataframe_from_index(
-        index, key=key, baseline=baseline,  # type: ignore
+        index, key=key, baseline=baseline,
         experiments=experiments, cut=cut, t_max=t_max, timestamps=timestamps)
 
     buf = StringIO()

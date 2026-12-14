@@ -47,8 +47,8 @@ def test_output_positional_encoder_omits_unset_axes():
         d_model=D_MODEL, d_features=8, axes=("t", "rng"))
     full = _query(az=None, el=None)
     expected = (
-        pe.project["t"](pe.pos(full.t * pe.scale_t))  # type: ignore
-        + pe.project["rng"](pe.pos(full.rng)))  # type: ignore
+        pe.project["t"](pe.pos(full.t * pe.scale_t))
+        + pe.project["rng"](pe.pos(full.rng)))
     assert torch.allclose(pe(full), expected)
 
 

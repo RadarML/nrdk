@@ -97,7 +97,7 @@ uv run pytest --cov=src/nrdk --cov-report=html tests
 uv run --extra docs zensical serve
 ```
 
-Note that all code must pass our pre-commit hooks (ruff + pyright + pytest), which you can also run manually:
+Note that all code must pass our pre-commit hooks (ruff + ty + pytest), which you can also run manually:
 
 ```sh
 uv run pre-commit run --all-files

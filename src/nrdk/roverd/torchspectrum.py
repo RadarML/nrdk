@@ -91,7 +91,7 @@ class TorchSpectrum(Transform[
             batch=batch, t=t)
 
         real = torch.stack([
-            self.rep(sample, {k: v[i].item() for k, v in aug.items()})  # type: ignore
+            self.rep(sample, {k: v[i].item() for k, v in aug.items()})
             for i, sample in enumerate(cplx)])
 
         return SpectrumData(

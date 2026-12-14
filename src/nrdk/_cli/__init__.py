@@ -1,6 +1,8 @@
 """Various CLI utilities for NRDK."""
 
-from typing import Annotated, Any, Union
+import operator
+from functools import reduce
+from typing import Annotated, Any
 
 import tyro
 
@@ -28,6 +30,5 @@ def cli_main() -> None:
         "validate": cli_validate,
     }
 
-    return tyro.cli(Union[  # type: ignore
-        tuple(make_annotation(k, commands[k]) for k in sorted(commands.keys()))
-    ])
+    return tyro.cli(reduce(operator.or_, (
+        make_annotation(k, commands[k]) for k in sorted(commands.keys()))))

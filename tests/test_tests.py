@@ -18,4 +18,4 @@ def test_jaxtyping_array_hint_rejects_invalid_dtype():
     """`mean_with_mask`'s `Float[Tensor, ...]` rejects an integer tensor."""
     x = torch.ones(2, 3, dtype=torch.int64)
     with pytest.raises(TypeCheckError):
-        mean_with_mask(x, None)  # type: ignore
+        mean_with_mask(x, None)
